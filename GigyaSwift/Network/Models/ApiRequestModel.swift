@@ -14,6 +14,7 @@ public struct ApiRequestModel {
     public var headers: [String: String]? = [:]
     public let isAnonymous: Bool
     var config: GigyaConfig?
+    var baseURL: String?
 
     public init(method: String, params: [String: Any]? = [:], isAnonymous: Bool = false, config: GigyaConfig? = nil) {
         self.method = method

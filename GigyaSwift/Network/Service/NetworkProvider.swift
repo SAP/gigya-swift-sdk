@@ -30,6 +30,11 @@ final class NetworkProvider {
     }
 
     func dataRequest(model: ApiRequestModel, method: NetworkMethod = .post, completion: @escaping GigyaResponseHandler) {
+        if let url = model.baseURL {
+            let disableSign = model.isAnonymous || verifySignNeeded(model: model)
+            doRequest(url: url, model: model, method: method, completion: completion, disableSign: disableSign)
+            return
+        }
         let url = makeUrl(with: model.method)
         let disableSign: Bool = verifySignNeeded(model: model)
         
