@@ -16,6 +16,8 @@ class BusinessApiService: NSObject, BusinessApiServiceProtocol {
 
     let apiService: ApiServiceProtocol
 
+    private lazy var networkProvider = NetworkProvider(config: config, persistenceService: persistenceService, sessionService: sessionService)
+
     var sessionService: SessionServiceProtocol
 
     var biometricService: BiometricServiceInternalProtocol
@@ -49,6 +51,27 @@ class BusinessApiService: NSObject, BusinessApiServiceProtocol {
         self.socialProviderFactory = providerFactory
         self.interruptionsHandler = interruptionsHandler
 
+    }
+
+    func getTrustedDomain() {
+        let url = "https://accounts.\(config._apiDomain ?? "")"
+        let model = ApiRequestModel(method: "sdk.config.get")
+        networkProvider.unsignRequest(url: url, model: model, method: .post) { [weak self] response, error in
+            guard error == nil else {
+                GigyaLogger.log(with: self, message: "getTrustedDomain: fail")
+                return
+            }
+            guard let response = response,
+                  let data = try? JSONSerialization.jsonObject(with: response as Data) as? [String: Any],
+                  data["errorCode"] as? Int == 0,
+                  let api = data["api"] as? [String: Any] else { return }
+            let domains = api["baseDomain"] as? [String] ?? (api["baseDomain"] as? String).map { [$0] } ?? []
+            main { [weak self] in
+                guard let self = self else { return }
+                self.config.trustedWebDomains.append(contentsOf: domains)
+            }
+            GigyaLogger.log(with: self, message: "getTrustedDomain: success")
+        }
     }
 
     // Send regular request

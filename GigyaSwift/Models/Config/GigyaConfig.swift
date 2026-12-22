@@ -45,6 +45,8 @@ public class GigyaConfig {
     internal var requestTimeout = InternalConfig.Network.requestTimeoutDefult
     internal var webViewBaseURL = InternalConfig.General.defaultWebViewBaseURL
 
+    internal var trustedWebDomains: [String] = ["gigya.com", "cn1.sapcdm.cn", "my.gigya-ext.com"]
+
     internal var accountConfig: GigyaAccountConfig?
     
     internal var globalHeaders: [String: String]?
