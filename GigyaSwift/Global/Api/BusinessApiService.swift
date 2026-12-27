@@ -52,19 +52,27 @@ class BusinessApiService: NSObject, BusinessApiServiceProtocol {
     }
 
     func getTrustedDomain() {
-        var model = ApiRequestModel(method: "sdk.config.get", isAnonymous: true, config: config)
-        model.baseURL = "https://accounts.\(config._apiDomain ?? InternalConfig.Storage.defaultApiDomain)"
-        apiService.send(model: model, responseType: GigyaDictionary.self) { [weak self] result in
-            guard let self = self else { return }
-            switch result {
-            case .success(let data):
-                guard let api = data["api"]?.value as? [String: Any] else { return }
-                let domains = api["baseDomain"] as? [String] ?? (api["baseDomain"] as? String).map { [$0] } ?? []
-                self.config.trustedWebDomains.append(contentsOf: domains)
-                GigyaLogger.log(with: self, message: "getTrustedDomain: success")
-            case .failure:
+        let url = "https://accounts.\(config._apiDomain ?? "")"
+        let params: [String: Any] = ["apikey": config.apiKey ?? "", "sdkVersion": InternalConfig.General.version]
+        var model = ApiRequestModel(method: "sdk.config.get", params: params)
+        // Exclude automatically added nonce and targetEnv from this GET request.
+        model.params = params
+        apiService.unsignRequest(url: url, model: model, method: .get) { [weak self] response, error in
+            guard error == nil else {
                 GigyaLogger.log(with: self, message: "getTrustedDomain: fail")
+                return
             }
+            guard let response = response,
+                  let data = try? JSONSerialization.jsonObject(with: response as Data) as? [String: Any],
+                  data["errorCode"] as? Int == 0,
+                  let api = data["api"] as? [String: Any] else { return }
+            let domains = api["baseDomains"] as? [String] ?? (api["baseDomains"] as? String).map { [$0] } ?? []
+            main { [weak self] in
+                self?.config.trustedWebDomains.formUnion(
+                    domains.map { $0.lowercased() }
+                )
+            }
+            GigyaLogger.log(with: self, message: "getTrustedDomain: success")
         }
     }
 

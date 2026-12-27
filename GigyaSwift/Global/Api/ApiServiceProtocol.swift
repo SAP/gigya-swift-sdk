@@ -9,6 +9,7 @@
 import Foundation
 
 public protocol ApiServiceProtocol {
+    var networkAdapter: NetworkAdapterProtocol? { get }
     
     init(with requst: NetworkAdapterProtocol, session: SessionServiceProtocol, persistenceService: PersistenceService, reportingService: ReportingService, invalidGMIDEvaluator: InvalidGMIDEvaluator)
 
@@ -20,4 +21,14 @@ public protocol ApiServiceProtocol {
     
     func getSDKConfig(skipRefresh: Bool, completion: @escaping (Bool) -> Void)
 
+}
+
+extension ApiServiceProtocol {
+    internal func unsignRequest(url: String, model: ApiRequestModel, method: NetworkMethod = .post, completion: @escaping GigyaResponseHandler) {
+        guard let adapter = networkAdapter as? NetworkAdapter else {
+            completion(nil, NetworkError.createURLRequestFailed)
+            return
+        }
+        adapter.networkProvider.unsignRequest(url: url, model: model, method: method, completion: completion)
+    }
 }

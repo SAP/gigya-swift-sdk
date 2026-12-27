@@ -10,7 +10,7 @@ import Foundation
 
 public typealias GigyaResponseHandler = (NSData?, Error?) -> Void
 
-public protocol NetworkAdapterProtocol {
+public protocol NetworkAdapterProtocol {    
     func send(model: ApiRequestModel, blocking: Bool, completion: @escaping GigyaResponseHandler)
     
     func release()
@@ -18,7 +18,7 @@ public protocol NetworkAdapterProtocol {
 
 class NetworkAdapter: NetworkAdapterProtocol {
 
-    let networkProvider: NetworkProvider
+    internal let networkProvider: NetworkProvider
 
     var queueHelper: NetworkBlockingQueueUtils
 

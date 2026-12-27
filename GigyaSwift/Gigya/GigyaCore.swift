@@ -114,6 +114,7 @@ public final class GigyaCore<T: GigyaAccountProtocol>: GigyaInstanceProtocol {
         config.cname = cname
 
         businessApiService.apiService.getSDKConfig()
+        businessApiService.getTrustedDomain()
     }
 
     // MARK: - WebKit configuration
