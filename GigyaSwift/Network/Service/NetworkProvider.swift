@@ -66,29 +66,46 @@ final class NetworkProvider {
         
         request.timeoutInterval = TimeInterval(config?.requestTimeout ?? InternalConfig.Network.requestTimeoutDefult)
 
-        // Encode body request to params
-        do {
-            let bodyData: [String : Any] = try SignatureUtils.prepareSignature(config: config!, persistenceService: persistenceService, session: disableSign ? nil : sessionService.session, path: model.method, params: newParams ?? [:])
-
-            let bodyDataParmas = bodyData.mapValues { value -> String in
-                return "\(value)"
+        if method == .get && disableSign {
+            guard var components = URLComponents(url: dataURL, resolvingAgainstBaseURL: false) else {
+                completion(nil, NetworkError.createURLRequestFailed)
+                return
             }
+            components.queryItems = (newParams ?? [:]).sorted { $0.key < $1.key }.map {
+                URLQueryItem(name: $0.key, value: "\($0.value)")
+            }
+            guard let url = components.url else {
+                completion(nil, NetworkError.createURLRequestFailed)
+                return
+            }
+            request.url = url
+            request.httpBody = nil
+        } else {
+            // Encode body request to params
+            do {
+                let bodyData: [String : Any] = try SignatureUtils.prepareSignature(config: config!, persistenceService: persistenceService, session: disableSign ? nil : sessionService.session, path: model.method, params: newParams ?? [:])
 
-            let bodyString: String = bodyDataParmas.sorted(by: <).reduce("") { "\($0)\($1.0)=\($1.1.addingPercentEncoding(withAllowedCharacters: urlAllowed) ?? "")&" }
-            
-            request.httpBody = bodyString.dropLast().data(using: .utf8)
+                let bodyDataParmas = bodyData.mapValues { value -> String in
+                    return "\(value)"
+                }
 
-            GigyaLogger.log(with: self, message: "[Request]:httpBody, jsonData: \(bodyString)")
+                let bodyString: String = bodyDataParmas.sorted(by: <).reduce("") { "\($0)\($1.0)=\($1.1.addingPercentEncoding(withAllowedCharacters: urlAllowed) ?? "")&" }
 
-        } catch {
-            GigyaLogger.log(with: self, message: "Error: \(NetworkError.createURLRequestFailed.localizedDescription)")
+                request.httpBody = bodyString.dropLast().data(using: .utf8)
 
-            completion(nil, NetworkError.createURLRequestFailed)
-            return
+                GigyaLogger.log(with: self, message: "[Request]:httpBody, jsonData: \(bodyString)")
+
+            } catch {
+                GigyaLogger.log(with: self, message: "Error: \(NetworkError.createURLRequestFailed.localizedDescription)")
+
+                completion(nil, NetworkError.createURLRequestFailed)
+                return
+            }
         }
 
         // Set the request method type
         request.httpMethod = method.description
+
         var task: URLSessionDataTask?
 
         let handler: (Data?, URLResponse?, Error?) -> Void = { [weak config] data, response, error in
@@ -98,7 +115,7 @@ final class NetworkProvider {
                     config?.timestampOffset = dateFromRequest.timeIntervalSince1970 - Date().timeIntervalSince1970
                 }
             }
-
+            
             guard error == nil else {
                 completion(nil, NetworkError.networkError(error: error!))
                 return
@@ -135,4 +152,3 @@ final class NetworkProvider {
     }
 
 }
-

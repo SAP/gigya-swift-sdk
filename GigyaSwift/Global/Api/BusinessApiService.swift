@@ -51,6 +51,31 @@ class BusinessApiService: NSObject, BusinessApiServiceProtocol {
 
     }
 
+    func getTrustedDomain() {
+        let url = "https://accounts.\(config._apiDomain ?? "")"
+        let params: [String: Any] = ["apikey": config.apiKey ?? "", "sdkVersion": InternalConfig.General.version]
+        var model = ApiRequestModel(method: "sdk.config.get", params: params)
+        // Exclude automatically added nonce and targetEnv from this GET request.
+        model.params = params
+        apiService.unsignRequest(url: url, model: model, method: .get) { [weak self] response, error in
+            guard error == nil else {
+                GigyaLogger.log(with: self, message: "getTrustedDomain: fail")
+                return
+            }
+            guard let response = response,
+                  let data = try? JSONSerialization.jsonObject(with: response as Data) as? [String: Any],
+                  data["errorCode"] as? Int == 0,
+                  let api = data["api"] as? [String: Any] else { return }
+            let domains = api["baseDomains"] as? [String] ?? (api["baseDomains"] as? String).map { [$0] } ?? []
+            main { [weak self] in
+                self?.config.trustedWebDomains.formUnion(
+                    domains.map { $0.lowercased() }
+                )
+            }
+            GigyaLogger.log(with: self, message: "getTrustedDomain: success")
+        }
+    }
+
     // Send regular request
     func send(api: String, params: [String: Any] = [:], completion: @escaping (GigyaApiResult<GigyaDictionary>) -> Void ) {
         let model = ApiRequestModel(method: api, params: params, config: config)

@@ -64,6 +64,8 @@ open class GigyaWebBridge<T: GigyaAccountProtocol>: NSObject, WKScriptMessageHan
     open func attachTo(webView: WKWebView, viewController: UIViewController, pluginEvent: @escaping (GigyaPluginEvent<T>) -> Void) {
         guard let apikey = config.apiKey else { return }
 
+        businessApiService.getTrustedDomain()
+
         let contentController = webView.configuration.userContentController
 
         self.webView = webView
@@ -132,6 +134,17 @@ open class GigyaWebBridge<T: GigyaAccountProtocol>: NSObject, WKScriptMessageHan
     // MARK: - WKScriptMessageHandler protocol
 
     public func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        let origin = message.frameInfo.securityOrigin
+        let host = origin.host.lowercased()
+        let isTrusted = (config.trustedWebDomains).contains { domain in
+            let domain = domain.lowercased()
+            return domain.contains(".") && (host == domain || host.hasSuffix("." + domain))
+        }
+        guard origin.protocol == "https", origin.port == 0 || origin.port == 443, !host.isEmpty, isTrusted else {
+            GigyaLogger.log(with: self, message: "WKScriptMessage: rejected untrusted frame origin")
+            return
+        }
+
         // Parse message.
         guard let messageMap = message.body as? [String:Any] else {
             GigyaLogger.log(with: self, message:"WKScriptMessage: error - failed to parse message")

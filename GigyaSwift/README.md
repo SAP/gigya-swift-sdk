@@ -145,8 +145,10 @@ public  func  initFor(apiKey: String, apiDomain: String?  =  nil, cname: String?
 `GigyaWebBridge` uses `https://www.gigya.com` as the default base URL when loading HTML, including screen sets. To use a custom base URL, configure it before presenting a screen set:
 
 ```swift
-Gigya.sharedInstance().setWebViewBaseURL(to: URL(string: "https://login.example.com"))
+Gigya.sharedInstance().setWebViewBaseURL(to: "https://login.example.com")
 ```
+
+**Important:** When using a custom `webViewBaseURL`, add its domain (for example, `login.example.com`) to your site's **Trusted Domains** in the SAP Customer Data Cloud console. Setting the base URL does not automatically trust the domain. JavaScript bridge messages from untrusted frame origins are rejected, preventing screen-set callbacks and other bridge actions from working.
 
 Changes apply to subsequent HTML loads through `GigyaWebBridge`, including in existing views. Current content is not reloaded. Web login views, API domains and directly loaded navigation URLs are unchanged. This setting does not affect HTML loaded directly by your app.
 
@@ -1191,4 +1193,3 @@ Via pull request to this repository.
 
 ## To-Do (upcoming changes)
 None
-

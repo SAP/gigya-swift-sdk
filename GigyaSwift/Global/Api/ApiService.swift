@@ -15,7 +15,7 @@ final class ApiService: ApiServiceProtocol {
 
     let sessionService: SessionServiceProtocol?
 
-    private let networkAdapter: NetworkAdapterProtocol?
+    internal var networkAdapter: NetworkAdapterProtocol?
 
     private let persistenceService: PersistenceService
 
